@@ -22,16 +22,19 @@
 
 ## Quick Start: Run Penny Wise as a Windows App (.exe)
 
-You only need **JDK 25** (for example Eclipse Temurin 25). Maven is not required.
+**Just want to use it?** Download [`release/PennyWise-windows.zip`](release/PennyWise-windows.zip), unzip it outside OneDrive, and double-click `PennyWise\PennyWise.exe`. Java is not needed.
+
+**To build it yourself,** you only need **JDK 25** (for example Eclipse Temurin 25). Maven is not required.
 
 1. Double-click **`build-exe.cmd`** in the project root. This takes about a minute the first time.
-2. Open **`dist\PennyWise\PennyWise.exe`**.
+2. Open the **Penny Wise** shortcut the build puts on your Desktop, or run **`dist\PennyWise\PennyWise.exe`**.
 
-The build also creates `dist\PennyWise-windows.zip`. Anyone can unzip it and run `PennyWise.exe` without installing Java, because the app carries its own Java runtime.
+The build also creates `PennyWise-windows.zip` and copies it to `release\`. Commit that file to publish a new version. Anyone can unzip it and run `PennyWise.exe` without installing Java, because the app carries its own Java runtime.
 
+- **OneDrive:** if the project folder is inside OneDrive, the app is built to `%USERPROFILE%\PennyWise-app` instead of `dist\`. This stops OneDrive from syncing or locking about 130 MB of runtime files while you use them.
 - Your data is saved in `%LOCALAPPDATA%\PennyWise\data`.
 - To use the AI Advisor, copy `config\config.txt.example` to `%LOCALAPPDATA%\PennyWise\config\config.txt` and add your API key there.
-- Nothing in `dist\` is committed: `.exe` and `.zip` files are git-ignored.
+- Only `release\` is tracked. Other `.exe` and `.zip` files, including `dist\`, stay git-ignored.
 - To build an installer (`.msi` or setup `.exe`) for every platform, use the **PKG-05 Cross-Platform Packaging** GitHub Actions workflow.
 
 ---

@@ -162,6 +162,7 @@ jobs:
             --main-jar "$MAIN_JAR" \
             --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
             --name PennyWise \
+            --java-options "--enable-native-access=ALL-UNNAMED" \
             --app-version "${{ runner.os == 'macOS' && steps.version.outputs.macv || steps.version.outputs.v }}" \
             --vendor "Penny Wise (by ERROR)" \
             --dest jpackage-output \
