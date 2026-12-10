@@ -353,7 +353,8 @@ jobs:
           BIN1=$(find vp1 \( -name "PennyWise" -o -name "PennyWise.exe" \) -type f | head -1)
           echo "v1 launcher: $BIN1" | tee -a lifecycle-evidence.md
           [ -x "$BIN1" ] || { echo "P-04 BLOCKED: launcher not found"; exit 1; }
-          "$BIN1" & V1_PID=$!; sleep 30; kill $V1_PID 2>/dev/null || true
+          sudo apt-get -y install xvfb >/dev/null 2>&1 || true
+          xvfb-run -a "$BIN1" & V1_PID=$!; sleep 30; kill $V1_PID 2>/dev/null || true
           sleep 5
           sleep 3
           # First-run onboarding defers file creation until the user submits
@@ -368,7 +369,7 @@ jobs:
           BIN2=$(find vp2 \( -name "PennyWise" -o -name "PennyWise.exe" \) -type f | head -1)
           echo "v2 launcher: $BIN2" | tee -a lifecycle-evidence.md
           [ -x "$BIN2" ] || { echo "P-04 BLOCKED: launcher not found"; exit 1; }
-          "$BIN2" & V2_PID=$!; sleep 30; kill $V2_PID 2>/dev/null || true
+          xvfb-run -a "$BIN2" & V2_PID=$!; sleep 30; kill $V2_PID 2>/dev/null || true
           sleep 5
           AFTER=$(find "$SANDBOX/data" -type f | wc -l)
           {
