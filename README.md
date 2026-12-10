@@ -20,6 +20,22 @@
 
 ---
 
+## Quick Start: Run Penny Wise as a Windows App (.exe)
+
+You only need **JDK 25** (for example Eclipse Temurin 25). Maven is not required.
+
+1. Double-click **`build-exe.cmd`** in the project root. This takes about a minute the first time.
+2. Open **`dist\PennyWise\PennyWise.exe`**.
+
+The build also creates `dist\PennyWise-windows.zip`. Anyone can unzip it and run `PennyWise.exe` without installing Java, because the app carries its own Java runtime.
+
+- Your data is saved in `%LOCALAPPDATA%\PennyWise\data`.
+- To use the AI Advisor, copy `config\config.txt.example` to `%LOCALAPPDATA%\PennyWise\config\config.txt` and add your API key there.
+- Nothing in `dist\` is committed: `.exe` and `.zip` files are git-ignored.
+- To build an installer (`.msi` or setup `.exe`) for every platform, use the **PKG-05 Cross-Platform Packaging** GitHub Actions workflow.
+
+---
+
 ## 1. Project Overview
 
 Smart Student Budget Tracker is a single-user desktop financial management application developed for the WIX1002 Fundamentals of Programming project at Universiti Malaya.
