@@ -139,6 +139,7 @@ jobs:
             --main-jar SmartStudentBudgetTracker-${VERSION}.jar \
             --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
             --name PennyWise \
+            --java-options "--enable-native-access=ALL-UNNAMED" \
             --app-version "${VERSION}" \
             --dest jpackage-output \
             ${{ matrix.extra }}
