@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -48,6 +50,7 @@ import com.errorocc8.smartstudentbudgettracker.store.TransactionStore;
  * <p>Scope: construction wiring and boundary validation only. Scoring,
  * snapshots, persistence and AI are absent by design (D-3 Option B).</p>
  */
+@ExtendWith(TestAppRootExtension.class)
 class Wp0702CompositionRootTest {
 
     private static final java.nio.file.Path TEST_DIR = java.nio.file.Path.of(

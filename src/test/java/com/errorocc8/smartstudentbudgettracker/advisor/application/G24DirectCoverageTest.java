@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 
 import com.errorocc8.smartstudentbudgettracker.advisor.domain.assessment.FinancialAssessmentResult;
 
@@ -15,6 +17,7 @@ import com.errorocc8.smartstudentbudgettracker.advisor.domain.assessment.Financi
  * production classes — {@code EvidenceRequirement} (0 direct references),
  * facade guidance methods (0 calls in Wp0605), and the §3.1 mapping.
  */
+@ExtendWith(TestAppRootExtension.class)
 class G24DirectCoverageTest {
 
     // ===== EvidenceRequirement (previously 0 direct test references) =====

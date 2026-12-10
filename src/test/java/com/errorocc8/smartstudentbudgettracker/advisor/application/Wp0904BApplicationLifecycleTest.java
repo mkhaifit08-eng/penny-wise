@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.errorocc8.smartstudentbudgettracker.advisor.ai.AIHelperTransportAdapter;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import com.errorocc8.smartstudentbudgettracker.advisor.ai.AdvisoryGuidanceService;
 import com.errorocc8.smartstudentbudgettracker.advisor.ai.AdvisoryPromptBuilder;
 import com.errorocc8.smartstudentbudgettracker.advisor.ai.AdvisorySessionManager;
@@ -72,6 +74,7 @@ import org.junit.jupiter.api.io.TempDir;
  * purge summary reporting, facade publication, terminal session shutdown, and in-flight
  * guidance commit-boundary consistency.
  */
+@ExtendWith(TestAppRootExtension.class)
 class Wp0904BApplicationLifecycleTest {
 
     private static final Instant NOW = Instant.parse("2026-12-07T12:00:00Z");

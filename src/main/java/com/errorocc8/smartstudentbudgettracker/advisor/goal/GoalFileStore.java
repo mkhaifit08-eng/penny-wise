@@ -35,7 +35,10 @@ import com.errorocc8.smartstudentbudgettracker.advisor.storage.codec.TxtRecordCo
  */
 public final class GoalFileStore {
 
-    public static final Path DEFAULT_GOALS_PATH = com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_goals.txt");
+    // PKG-04.3 WP04.3-B (B-01): lazy resolution (no eager AppPaths static).
+    public static Path defaultGoalsPath() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_goals.txt");
+    }
     public static final String ENTITY_NAME = "F3_GOALS";
     public static final int SCHEMA_VERSION = 1;
 

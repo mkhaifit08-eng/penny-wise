@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
@@ -81,6 +83,7 @@ import com.errorocc8.smartstudentbudgettracker.store.TransactionStore;
  * backward compatibility of existing constructors, reflection contracts,
  * assessment requests, and AI guidance operations.
  */
+@ExtendWith(TestAppRootExtension.class)
 class O3AdvisoryFacadePublicationTest {
 
     private static final Clock FIXED_CLOCK =

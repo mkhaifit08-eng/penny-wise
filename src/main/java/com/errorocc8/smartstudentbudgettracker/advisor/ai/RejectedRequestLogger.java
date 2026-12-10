@@ -30,7 +30,10 @@ import com.errorocc8.smartstudentbudgettracker.advisor.storage.codec.TxtRecordCo
  */
 public class RejectedRequestLogger {
 
-    public static final Path DEFAULT_LOG_PATH = com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_rejected_requests.txt");
+    // PKG-04.3 WP04.3-B (B-01): lazy resolution (no eager AppPaths static).
+    public static Path defaultLogPath() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_rejected_requests.txt");
+    }
     public static final String ENTITY_NAME = "F3_REJECTED_REQUESTS";
     public static final int SCHEMA_VERSION = 1;
     public static final String EVENT_TYPE = "REJECTED_NON_SCOPE_REQUEST";
@@ -44,7 +47,7 @@ public class RejectedRequestLogger {
 
     /** Creates the logger using the approved runtime path {@code data/f3_rejected_requests.txt}. */
     public RejectedRequestLogger() {
-        this(DEFAULT_LOG_PATH, Clock.systemUTC());
+        this(defaultLogPath(), Clock.systemUTC());
     }
 
     /** Creates a logger writing to the injected path (for {@code @TempDir} verification tests). */

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,6 +64,7 @@ import org.junit.jupiter.api.BeforeEach;
  * F1EvidenceAdapter + F2EvidenceAdapter → EvidenceAssembler → full
  * assessment through the composition root facade.
  */
+@ExtendWith(TestAppRootExtension.class)
 class Ws02RealF1F2PersistedEvidenceTest {
 
     @TempDir

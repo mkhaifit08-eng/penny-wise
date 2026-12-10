@@ -28,8 +28,10 @@ import com.errorocc8.smartstudentbudgettracker.advisor.storage.codec.TxtRecordCo
  */
 public final class ActionPlanFileStore {
 
-    public static final Path DEFAULT_ACTION_PLANS_PATH =
-            com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_action_plans.txt");
+    // PKG-04.3 WP04.3-B (B-01): lazy resolution (no eager AppPaths static).
+    public static Path defaultActionPlansPath() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_action_plans.txt");
+    }
     public static final String ENTITY_NAME = "F3_ACTION_PLANS";
     public static final int SCHEMA_VERSION = 1;
 

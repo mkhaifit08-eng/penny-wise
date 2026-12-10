@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -84,6 +86,7 @@ import com.errorocc8.smartstudentbudgettracker.store.TransactionStore;
  * commitments are wired). Two eligible domains → FHS PROVISIONAL, so the
  * ACTUAL insight-evaluation branch runs on assembler-produced NCF.</p>
  */
+@ExtendWith(TestAppRootExtension.class)
 class Wp08FullLifecycleTest {
 
     @TempDir

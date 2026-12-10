@@ -81,8 +81,15 @@ import com.errorocc8.smartstudentbudgettracker.store.TransactionStore;
  */
 public final class AppLauncher {
 
-    private static final Path DATA_DIR =
-            com.errorocc8.smartstudentbudgettracker.service.AppPaths.data();
+    /**
+     * Lazily resolves the runtime data directory (PKG-04.2 Rev 3, B-01). The
+     * former {@code static final} initializer anchored a path at class-load
+     * time — before root freeze — and was removed; accessors must only run
+     * after {@code BootstrapRootSelector.electAndFreeze()} in the entry point.
+     */
+    private static Path dataDir() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.data();
+    }
 
     /** Every ready backend service the GUI screens consume. */
     public static final class Backend {
@@ -177,9 +184,9 @@ public final class AppLauncher {
      * the GUI can collect the values through the styled onboarding view.
      */
     public static BootResult prepare() throws IOException {
-        Files.createDirectories(DATA_DIR);
+        Files.createDirectories(dataDir());
         OpeningBalanceFileStore openingFile =
-                new OpeningBalanceFileStore(DATA_DIR.resolve("opening_balance.txt"));
+                new OpeningBalanceFileStore(dataDir().resolve("opening_balance.txt"));
         OpeningBalanceService openingBalance = new OpeningBalanceService(openingFile);
         if (!openingFile.exists()) {
             // Build services that need no opening balance; the rest completes
@@ -204,7 +211,7 @@ public final class AppLauncher {
             BigDecimal customTargetGoal, BigDecimal customTargetAllocation) throws IOException {
         return finishSetup(pending, availableBalance, emergencySavings,
                 unallocatedSavings, customTargetName, customTargetGoal,
-                customTargetAllocation, DATA_DIR);
+                customTargetAllocation, dataDir());
     }
 
     /** Testable variant: same semantics over an explicit data directory. */
@@ -244,7 +251,7 @@ public final class AppLauncher {
 
     /** Full boot from an existing opening balance (no pending custom target). */
     static Backend boot() throws IOException {
-        return boot(DATA_DIR);
+        return boot(dataDir());
     }
 
     /** Testable boot over an explicit data directory. */

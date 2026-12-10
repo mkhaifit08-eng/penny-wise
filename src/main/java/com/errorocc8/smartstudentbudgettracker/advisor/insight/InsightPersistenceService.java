@@ -36,8 +36,10 @@ import com.errorocc8.smartstudentbudgettracker.advisor.storage.codec.TxtRecordCo
 public final class InsightPersistenceService {
 
     /** Default insight persistence path (F3-owned data directory). */
-    public static final Path DEFAULT_INSIGHTS_PATH =
-            com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_insights.txt");
+    // PKG-04.3 WP04.3-B (B-01): lazy resolution (no eager AppPaths static).
+    public static Path defaultInsightsPath() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_insights.txt");
+    }
     /** Entity name for the TXT header. */
     public static final String ENTITY_NAME = "F3_INSIGHTS";
     /** Schema version. */
@@ -49,7 +51,7 @@ public final class InsightPersistenceService {
     private final Path lockPath;
 
     public InsightPersistenceService() {
-        this(DEFAULT_INSIGHTS_PATH);
+        this(defaultInsightsPath());
     }
 
     public InsightPersistenceService(Path insightsPath) {

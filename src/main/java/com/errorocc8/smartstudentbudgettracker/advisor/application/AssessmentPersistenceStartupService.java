@@ -48,20 +48,35 @@ import com.errorocc8.smartstudentbudgettracker.advisor.storage.wal.WriteAheadJou
  */
 public class AssessmentPersistenceStartupService {
 
-    public static final Path DEFAULT_DATA_DIRECTORY = com.errorocc8.smartstudentbudgettracker.service.AppPaths.data();
+    // PKG-04.3 WP04.3-B (B-01): defaults resolve lazily via these methods so
+    // class loading never touches AppPaths before the root is frozen. The
+    // no-arg constructor resolves paths at construction time, which in
+    // production happens strictly after BootstrapRootSelector freeze.
     public static final String DEFAULT_HISTORY_FILE_NAME = "f3_assessments.txt";
     public static final String DEFAULT_SNAPSHOT_FILE_NAME = "f3_assessment_snapshots.txt";
     public static final String DEFAULT_JOURNAL_FILE_NAME = "f3_assessment_journal.txt";
     public static final String DEFAULT_JOURNAL_LOCK_FILE_NAME = "f3_assessment_journal.txt.lock";
 
-    public static final Path DEFAULT_HISTORY_FILE =
-            DEFAULT_DATA_DIRECTORY.resolve(DEFAULT_HISTORY_FILE_NAME);
-    public static final Path DEFAULT_SNAPSHOT_FILE =
-            DEFAULT_DATA_DIRECTORY.resolve(DEFAULT_SNAPSHOT_FILE_NAME);
-    public static final Path DEFAULT_JOURNAL_FILE =
-            DEFAULT_DATA_DIRECTORY.resolve(DEFAULT_JOURNAL_FILE_NAME);
-    public static final Path DEFAULT_JOURNAL_LOCK_FILE =
-            DEFAULT_DATA_DIRECTORY.resolve(DEFAULT_JOURNAL_LOCK_FILE_NAME);
+    /** Runtime default data directory (resolved on call, after root freeze). */
+    public static Path defaultDataDirectory() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.data();
+    }
+
+    public static Path defaultHistoryFile() {
+        return defaultDataDirectory().resolve(DEFAULT_HISTORY_FILE_NAME);
+    }
+
+    public static Path defaultSnapshotFile() {
+        return defaultDataDirectory().resolve(DEFAULT_SNAPSHOT_FILE_NAME);
+    }
+
+    public static Path defaultJournalFile() {
+        return defaultDataDirectory().resolve(DEFAULT_JOURNAL_FILE_NAME);
+    }
+
+    public static Path defaultJournalLockFile() {
+        return defaultDataDirectory().resolve(DEFAULT_JOURNAL_LOCK_FILE_NAME);
+    }
 
     private static final int DEFAULT_INITIAL_CAPACITY = 16;
 
@@ -121,8 +136,8 @@ public class AssessmentPersistenceStartupService {
 
     /** Creates the startup persistence service bound to the standard {@code data/} paths. */
     public AssessmentPersistenceStartupService() {
-        this(DEFAULT_HISTORY_FILE, DEFAULT_SNAPSHOT_FILE,
-                DEFAULT_JOURNAL_FILE, DEFAULT_JOURNAL_LOCK_FILE);
+        this(defaultHistoryFile(), defaultSnapshotFile(),
+                defaultJournalFile(), defaultJournalLockFile());
     }
 
     /**

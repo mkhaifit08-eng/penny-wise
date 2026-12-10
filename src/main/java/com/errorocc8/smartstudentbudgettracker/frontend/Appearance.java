@@ -43,7 +43,10 @@ public final class Appearance {
         }
     }
 
-    private static final Path FILE = com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("ui_appearance.txt");
+    // PKG-04.3 WP04.3-B (B-01): lazy resolution (no eager AppPaths static).
+    private static Path file() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("ui_appearance.txt");
+    }
     private static final String HEADER = "PENNY_WISE|1|UI_APPEARANCE";
 
     private static boolean dark;
@@ -64,10 +67,10 @@ public final class Appearance {
     /** Loads the saved choice; falls back to light + blue if absent or unreadable. */
     public static void load() {
         try {
-            if (!Files.exists(FILE)) {
+            if (!Files.exists(file())) {
                 return;
             }
-            for (String line : Files.readAllLines(FILE, StandardCharsets.UTF_8)) {
+            for (String line : Files.readAllLines(file(), StandardCharsets.UTF_8)) {
                 String[] parts = line.split("\\|");
                 if (parts.length == 2 && "THEME".equals(parts[0])) {
                     dark = "dark".equalsIgnoreCase(parts[1].trim());
@@ -104,8 +107,8 @@ public final class Appearance {
 
     private static void save() {
         try {
-            Files.createDirectories(FILE.getParent());
-            Files.writeString(FILE, HEADER + "\nTHEME|" + (dark ? "dark" : "light")
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), HEADER + "\nTHEME|" + (dark ? "dark" : "light")
                     + "\nACCENT|" + accent.id + "\n", StandardCharsets.UTF_8);
         } catch (IOException failure) {
             System.err.println("[UI] Appearance preference not saved: " + failure.getMessage());

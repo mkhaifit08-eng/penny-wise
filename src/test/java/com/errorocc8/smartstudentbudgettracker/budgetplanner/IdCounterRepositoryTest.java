@@ -1,6 +1,8 @@
 package com.errorocc8.smartstudentbudgettracker.budgetplanner;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.errorocc8.smartstudentbudgettracker.advisor.storage.id.SharedCounterMigrator;
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * migration before allocation (C4-WP02 Ruling 2: no automatic legacy
  * import during ordinary allocation).
  */
+@ExtendWith(TestAppRootExtension.class)
 class IdCounterRepositoryTest {
 
     @TempDir
@@ -42,9 +45,13 @@ class IdCounterRepositoryTest {
 
     /** Establishes a confirmed-new installation for allocation tests (C1). */
     private void establishConfirmedNew(Path counterFile) throws Exception {
+        // PKG-04.3 (B-06 policy): entity-scan evidence must live inside the
+        // counter file's permitted data directory; place it beside the
+        // counter file so scan-target paths resolve under the approved root.
         SharedCounterMigrator.migrate(counterFile,
                 counterFile.resolveSibling("nonexistent-legacy.txt"),
-                fullCoverageTargets(evidenceDir()), true);
+                fullCoverageTargets(counterFile.toAbsolutePath().getParent()
+                        .resolve("evidence")), true);
     }
 
     @Test

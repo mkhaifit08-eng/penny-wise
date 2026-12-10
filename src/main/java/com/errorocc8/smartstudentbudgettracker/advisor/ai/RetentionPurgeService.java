@@ -31,7 +31,14 @@ import com.errorocc8.smartstudentbudgettracker.service.AILogFileLock;
  */
 public class RetentionPurgeService {
 
-    public static final Path DEFAULT_AI_LOG_PATH = com.errorocc8.smartstudentbudgettracker.service.AppPaths.root("ai_log.txt");
+    // PKG-04.3 WP04.3-D: logs/ai_log.txt — must stay identical to AIHelper's
+    // DEFAULT_LOG_PATH (same change-set) so the AILogFileLock contract holds.
+    // PKG-04.3 WP04.3-B (B-01): lazy resolution so class load never touches
+    // AppPaths before root freeze. Must stay identical to AIHelper's default
+    // log path (same change-set) so the AILogFileLock contract holds.
+    public static Path defaultAiLogPath() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.logs("ai_log.txt");
+    }
     public static final int AI_LOG_RETENTION_DAYS = 30;
     public static final int CONVERSATION_HISTORY_RETENTION_DAYS = ConversationHistoryStore.DEFAULT_RETENTION_DAYS;
     public static final int REJECTED_REQUEST_RETENTION_DAYS = RejectedRequestLogger.DEFAULT_RETENTION_DAYS;
@@ -59,7 +66,7 @@ public class RetentionPurgeService {
     }
 
     public RetentionPurgeService() {
-        this(DEFAULT_AI_LOG_PATH,
+        this(defaultAiLogPath(),
                 new ConversationHistoryStore(),
                 new RejectedRequestLogger(),
                 Clock.systemUTC());

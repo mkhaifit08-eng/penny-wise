@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.lang.reflect.Method;
@@ -39,6 +41,7 @@ import com.errorocc8.smartstudentbudgettracker.advisor.storage.persistence.DataP
  * invariants) plus the two integration tests through the real
  * EvidenceAssembler with F1/F2 stubs.
  */
+@ExtendWith(TestAppRootExtension.class)
 class Wp0605AdvisoryFacadeTest {
 
     private static final YearMonth DECEMBER = YearMonth.of(2026, 12);
