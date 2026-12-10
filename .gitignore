@@ -1,0 +1,171 @@
+# ============================================================
+# SMART STUDENT BUDGET TRACKER — REPOSITORY ROOT
+# Covers: Viva1/ and SmartSttudentBudgetTracker/
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 1. JAVA BUILD ARTIFACTS
+# ------------------------------------------------------------
+
+*.class
+*.jar
+*.war
+*.ear
+
+**/build/
+**/target/
+**/out/
+**/dist/
+**/nbbuild/
+**/nbdist/
+
+# Java compiler and JVM crash output
+hs_err_pid*
+replay_pid*
+
+
+# ------------------------------------------------------------
+# 2. NETBEANS
+# ------------------------------------------------------------
+
+**/nbproject/private/
+**/nbproject/private.properties
+**/nbproject/private/private.properties
+**/nbproject/private/private.xml
+
+# NetBeans local caches
+**/nbproject/cache/
+**/.netbeans/
+
+
+# ------------------------------------------------------------
+# 3. IDE AND EDITOR PERSONAL CONFIGURATION
+# ------------------------------------------------------------
+
+# IntelliJ IDEA
+**/.idea/
+**/*.iml
+
+# Eclipse
+**/.classpath
+**/.project
+**/.settings/
+
+# Visual Studio Code personal workspace
+**/.vscode/
+
+# Editor backup and swap files
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+
+# Agents setup preference
+**/.agents/
+
+
+
+# ------------------------------------------------------------
+# 4. OPERATING SYSTEM FILES
+# ------------------------------------------------------------
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+.directory
+
+
+# ------------------------------------------------------------
+# 5. ENVIRONMENT VARIABLES AND SECRETS
+# ------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.template
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local application credentials
+**/config/config.txt
+**/config/*.local.*
+**/secrets/
+**/credentials/
+
+
+# ------------------------------------------------------------
+# 6. LOCAL FINANCIAL DATA AND RUNTIME RECORDS
+# ------------------------------------------------------------
+
+# Development-stage policy:
+# Treat all local runtime data as untracked, except the placeholder.
+# Keep shareable fixtures in src/test/resources/ instead.
+/SmartSttudentBudgetTracker/data/*
+!/SmartSttudentBudgetTracker/data/.gitkeep
+
+# Runtime logs
+*.log
+logs/
+
+# AI interaction logs may contain sensitive information
+**/ai_log.txt
+
+
+# ------------------------------------------------------------
+# 7. TEST AND TEMPORARY OUTPUT
+# ------------------------------------------------------------
+
+*.tmp
+*.temp
+*.cache
+*.pid
+
+# Coverage and test reports
+**/coverage/
+**/jacoco/
+**/surefire-reports/
+**/failsafe-reports/
+
+
+# ------------------------------------------------------------
+# 8. GENERATED ARCHIVES AND PACKAGES
+# ------------------------------------------------------------
+
+*.zip
+*.tar
+*.gz
+*.7z
+
+# Generated installers and executables
+*.exe
+*.msi
+
+
+# ------------------------------------------------------------
+# 9. PROJECT-SPECIFIC BUILD OUTPUTS
+# ------------------------------------------------------------
+
+# NetBeans Viva project
+/Viva1/build/
+/Viva1/target/
+
+# Maven Smart Student Budget Tracker
+/SmartSttudentBudgetTracker/target/
+/SmartSttudentBudgetTracker/.maven-cache/

@@ -1,0 +1,5 @@
+package com.errorocc8.smartstudentbudgettracker.store;
+import java.util.Arrays;
+
+import com.errorocc8.smartstudentbudgettracker.model.FinancialAdjustment;
+public final class FinancialAdjustmentStore{private FinancialAdjustment[] values=new FinancialAdjustment[8];private int count;public FinancialAdjustment[] getAll(){return Arrays.copyOf(values,count);}public void replaceAll(FinancialAdjustment[] all){if(all==null)throw new IllegalArgumentException("Adjustments required.");FinancialAdjustment[] n=new FinancialAdjustment[Math.max(8,all.length)];for(int i=0;i<all.length;i++){if(all[i]==null)throw new IllegalArgumentException("Adjustment cannot be null.");for(int j=0;j<i;j++)if(n[j].id().equals(all[i].id()))throw new IllegalArgumentException("Duplicate adjustment ID.");n[i]=all[i];}values=n;count=all.length;}public void add(FinancialAdjustment value){for(int i=0;i<count;i++)if(values[i].id().equals(value.id()))throw new IllegalArgumentException("Adjustment ID exists.");if(count==values.length)values=Arrays.copyOf(values,values.length*2);values[count++]=value;}}
