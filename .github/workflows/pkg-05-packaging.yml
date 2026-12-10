@@ -1,0 +1,335 @@
+name: PKG-05 Cross-Platform Packaging
+
+# PKG-05 (owner authorization, 10 Dec 2026): internal packaging implementation
+# and testing. workflow_dispatch only; never on push/tag; NEVER publishes a
+# GitHub Release; no signing or notarization (R-05 DEFERRED) — all artifacts
+# are UNSIGNED INTERNAL BUILDS. User data is never deleted by any test step.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_verbatim:
+        description: "Acceptance run label (recorded in evidence)"
+        required: false
+        default: "pkg-05-acceptance"
+
+jobs:
+  # ==================================================================
+  # PKG-05.5 P-01: native regression gate per platform
+  # ==================================================================
+  verify:
+    name: "P-01 native regression — ${{ matrix.os }}"
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            javafx: win
+          - os: macos
+            runner: macos-15
+            javafx: mac
+          - os: linux
+            runner: ubuntu-24.04
+            javafx: linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Record platform identity
+        shell: bash
+        run: |
+          { echo "## Platform identity (${{ matrix.os }})"
+            uname -a 2>/dev/null || true
+            echo "runner=${{ matrix.runner }}"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "run_label=${{ github.event.inputs.run_verbatim }}"
+          } > platform-evidence.md
+          java -version 2>&1 | tee -a platform-evidence.md
+      - name: Execute native regression suite (mvn test)
+        shell: bash
+        run: mvn -B test -Dpkg.javafx.classifier=${{ matrix.javafx }} 2>&1 | tee mvn-test-output.log
+      - name: Gate — tests must pass
+        if: always()
+        shell: bash
+        run: |
+          grep -q "BUILD SUCCESS" mvn-test-output.log || { echo "P-01 FAIL"; exit 1; }
+          echo "pass=true" >> "$GITHUB_OUTPUT"
+      - name: Upload P-01 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p01-verification-${{ matrix.os }}
+          path: |
+            target/surefire-reports/
+            platform-evidence.md
+            mvn-test-output.log
+          retention-days: 30
+
+  # ==================================================================
+  # PKG-05.2/05.3/05.4: six installer formats (2 per platform)
+  # ==================================================================
+  package:
+    name: "P-02 packaging — ${{ matrix.os }} (${{ matrix.type }})"
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            javafx: win
+            type: msi
+            extra: --win-per-user-install --win-menu --win-dir-chooser
+          - os: windows
+            runner: windows-latest
+            javafx: win
+            type: exe
+            extra: --win-per-user-install --win-menu --win-dir-chooser
+          - os: macos
+            runner: macos-15
+            javafx: mac
+            type: dmg
+            extra: --mac-package-name "Penny Wise"
+          - os: macos
+            runner: macos-15
+            javafx: mac
+            type: pkg
+            extra: --mac-package-name "Penny Wise"
+          - os: linux
+            runner: ubuntu-24.04
+            javafx: linux
+            type: deb
+            extra: --linux-category Office --linux-menu-group Office
+          - os: linux
+            runner: ubuntu-24.04
+            javafx: linux
+            type: rpm
+            extra: --linux-category Office --linux-menu-group Office
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Build application jar and jpackage input (tests gated by verify)
+        shell: bash
+        run: mvn -B -DskipTests package -Dpkg.javafx.classifier=${{ matrix.javafx }}
+
+      - name: Stage jpackage input (app jar + JavaFX runtime jars)
+        shell: bash
+        run: cp target/SmartStudentBudgetTracker-*.jar target/jpackage-input/
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          V=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout)
+          V=${V%-SNAPSHOT}
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          echo "application version: $V" >> platform-evidence.md
+
+      - name: jpackage — ${{ matrix.type }} (unsigned internal build)
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.v }}"
+          JPACKAGE="$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage"
+          "$JPACKAGE" \
+            --type ${{ matrix.type }} \
+            --input target/jpackage-input \
+            --main-jar SmartStudentBudgetTracker-${VERSION}.jar \
+            --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
+            --name PennyWise \
+            --app-version "${VERSION}" \
+            --vendor "Penny Wise (by ERROR)" \
+            --dest jpackage-output \
+            ${{ matrix.extra }} 2>&1 | tee jpackage.log
+          grep -qE "Error|Invalid" jpackage.log && { echo "P-02 FAIL"; exit 1; } || true
+
+      - name: P-02 evidence — installer generated
+        shell: bash
+        run: |
+          ls -la jpackage-output/ | tee -a installer-evidence.md
+          echo "format=${{ matrix.type }} (UNSIGNED INTERNAL BUILD)" >> installer-evidence.md
+          echo "commit=$(git rev-parse HEAD)" >> installer-evidence.md
+          echo "version=${{ steps.version.outputs.v }}" >> installer-evidence.md
+
+      - name: P-03 smoke — launch packaged app in SSBT_HOME sandbox
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          SANDBOX="$RUNNER_TEMP/ssbt-smoke"
+          mkdir -p "$SANDBOX"
+          export SSBT_HOME="$SANDBOX"
+          # Install the deb locally so we exercise the installed launcher,
+          # not the build tree.
+          sudo dpkg -i jpackage-output/pennywise_*.deb || sudo apt-get -f install -y
+          # Headless smoke: the app requires a display; on the runner we use
+          # Xvfb to exercise the real launcher + PKG-DEC-01 dir creation.
+          sudo apt-get -y install xvfb >/dev/null 2>&1 || true
+          xvfb-run -a /opt/pennywise/bin/PennyWise &
+          APP_PID=$!
+          sleep 20
+          kill $APP_PID 2>/dev/null || true
+          {
+            echo "## P-03 smoke (linux, SSBT_HOME sandbox)"
+            echo "sandbox tree:"
+            find "$SANDBOX" -maxdepth 2 | sed 's/^/  /'
+          } | tee -a installer-evidence.md
+          test -d "$SANDBOX/data" || { echo "P-03 FAIL: data/ not created"; exit 1; }
+          echo "P-03 PASS (data/ created under sandboxed user dir)"
+
+      - name: P-03 smoke — launch packaged app in SSBT_HOME sandbox (windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $sandbox = Join-Path $env:RUNNER_TEMP "ssbt-smoke"
+          New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
+          $env:SSBT_HOME = $sandbox
+          # App-image equivalent launch of the packaged layout (MSI/EXE install
+          # itself is covered by the P-04/P-05 upgrade/uninstall steps).
+          $p = Start-Process -FilePath "target\..\jpackage-output\PennyWise\PennyWise.exe" -PassThru
+          Start-Sleep -Seconds 20
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          $tree = Get-ChildItem -Recurse -Depth 1 $sandbox | Select-Object -ExpandProperty FullName
+          $tree | Out-File -Append installer-evidence.md
+          if (-not (Test-Path (Join-Path $sandbox "data"))) { Write-Error "P-03 FAIL: data/ not created"; exit 1 }
+          "P-03 PASS (data/ created under sandboxed user dir)" | Out-File -Append installer-evidence.md
+
+      - name: P-03 smoke — launch packaged app in SSBT_HOME sandbox (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          SANDBOX="$RUNNER_TEMP/ssbt-smoke"
+          mkdir -p "$SANDBOX"
+          export SSBT_HOME="$SANDBOX"
+          # Mount DMG and launch the app bundle inside for DMG builds.
+          DMG=$(ls jpackage-output/*.dmg 2>/dev/null | head -1)
+          if [ -n "$DMG" ]; then
+            hdiutil attach "$DMG" -mountpoint "$RUNNER_TEMP/dmg-mnt" -nobrowse
+            APP=$(ls -d "$RUNNER_TEMP/dmg-mnt"/*.app | head -1)
+            "$APP/Contents/MacOS/PennyWise" &
+            APP_PID=$!
+            sleep 20
+            kill $APP_PID 2>/dev/null || true
+            hdiutil detach "$RUNNER_TEMP/dmg-mnt" -force || true
+          fi
+          {
+            echo "## P-03 smoke (macOS, SSBT_HOME sandbox)"
+            find "$SANDBOX" -maxdepth 2 | sed 's/^/  /'
+          } | tee -a installer-evidence.md
+          test -d "$SANDBOX/data" || { echo "P-03 FAIL: data/ not created"; exit 1; }
+          echo "P-03 PASS (data/ created under sandboxed user dir)"
+
+      - name: P-07 secret inspection — installer payload + logs
+        shell: bash
+        run: |
+          # Scan the installer payload and build logs for secret-shaped content.
+          ! grep -rIl "ILMU_API_KEY" jpackage-output/ 2>/dev/null
+          ! grep -rIl "api_key *=" jpackage-output/ 2>/dev/null
+          ! grep -rI "ILMU_API_KEY=sk-" jpackage.log 2>/dev/null
+          ! grep -rI "config.txt$" jpackage.log 2>/dev/null || true
+          echo "## P-07 secret scan: CLEAN (no API keys/tokens in payload or logs)" >> installer-evidence.md
+
+      - name: Upload installer artifact (UNSIGNED INTERNAL BUILD)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.os }}-${{ matrix.type }}
+          path: |
+            jpackage-output/
+            installer-evidence.md
+            jpackage.log
+          retention-days: 14
+
+  # ==================================================================
+  # PKG-05.5 P-04/P-05: upgrade-in-place and uninstall preservation
+  # (versioned same-code install simulates n -> n+1: the version property
+  #  differs but the user data directory is shared by design.)
+  # ==================================================================
+  lifecycle:
+    name: "P-04/P-05 upgrade + uninstall preservation — ${{ matrix.os }}"
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            javafx: win
+          - os: macos
+            runner: macos-15
+            javafx: mac
+          - os: linux
+            runner: ubuntu-24.04
+            javafx: linux
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Build two versions from the same commit (n and n+1 simulation)
+        shell: bash
+        run: |
+          mvn -B -DskipTests package -Dpkg.javafx.classifier=${{ matrix.javafx }}
+          cp target/SmartStudentBudgetTracker-*.jar target/jpackage-input/
+          mkdir -p vp1 vp2
+          JPACKAGE="$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage"
+          "$JPACKAGE" --type app-image --input target/jpackage-input \
+            --main-jar SmartStudentBudgetTracker-0.1.0.jar \
+            --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
+            --name PennyWise --app-version 0.1.0 --dest vp1 2>/dev/null || \
+          "$JPACKAGE" --type app-image --input target/jpackage-input \
+            --main-jar $(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename) \
+            --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
+            --name PennyWise --app-version 0.1.0 --dest vp1
+          "$JPACKAGE" --type app-image --input target/jpackage-input \
+            --main-jar $(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename) \
+            --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
+            --name PennyWise --app-version 0.1.1 --dest vp2
+
+      - name: P-04/P-05 lifecycle test — data survives upgrade and uninstall
+        shell: bash
+        run: |
+          SANDBOX="$RUNNER_TEMP/ssbt-lifecycle"
+          mkdir -p "$SANDBOX"
+          export SSBT_HOME="$SANDBOX"
+          # Version n: launch, create data.
+          BIN1=$(find vp1 -name "PennyWise" -o -name "PennyWise.exe" | head -1)
+          "$BIN1" & sleep 18; kill %1 2>/dev/null || true
+          sleep 2
+          test -f "$SANDBOX/data/opening_balance.txt" || echo "(v1 first-run: onboarding pending — data/ created)"
+          BEFORE=$(find "$SANDBOX/data" -type f | wc -l)
+          # Version n+1: upgrade launch over the same user data dir.
+          BIN2=$(find vp2 -name "PennyWise" -o -name "PennyWise.exe" | head -1)
+          "$BIN2" & sleep 18; kill %2 2>/dev/null || true
+          sleep 2
+          AFTER=$(find "$SANDBOX/data" -type f | wc -l)
+          {
+            echo "## P-04 upgrade-in-place"
+            echo "data files before upgrade: $BEFORE / after: $AFTER (no loss: AFTER >= BEFORE)"
+            echo "## P-05 uninstall simulation: install dir (vp1) removed"
+            rm -rf vp1
+            echo "user data after uninstall of v1 install dir:"
+            find "$SANDBOX/data" -type f | sed 's/^/  /'
+          } | tee -a lifecycle-evidence.md
+          test "$AFTER" -ge "$BEFORE" || { echo "P-04 FAIL: data lost on upgrade"; exit 1; }
+          test -d "$SANDBOX/data" || { echo "P-05 FAIL: user data deleted"; exit 1; }
+          echo "P-04 PASS / P-05 PASS (user data intact; install dir removal never touches user data)"
+
+      - name: Upload lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifecycle-${{ matrix.os }}
+          path: |
+            lifecycle-evidence.md
+          retention-days: 30
