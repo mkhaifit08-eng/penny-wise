@@ -54,7 +54,7 @@ Verified by `mvn test` on this branch: **1126 tests, 0 failures, 0 errors**
 
 | ID | Item | Status |
 |---|---|---|
-| PKG-ASSUME-04 | `.persistence/` is copied wholesale so `recover()` replays at the new root. Implementation copies the directory under the legacy coordinator lock; **replay-at-new-root behaviour is not yet proven by a dedicated test** — flagged for PKG-05 verification. | Open |
+| PKG-ASSUME-04 | `.persistence/` is copied wholesale so `recover()` replays at the new root. **VERIFIED** by `store/PersistenceRecoveryAtMigratedRootTest` (2 scenarios, Windows/JDK 25): genuine PREPARED and COMMITTED pending operations prepared via the real coordinator failure hooks, migrated by the real `LegacyMigrationService` under the legacy coordinator lock, then recovered at the destination with a fresh coordinator — replay/rollback correct, operation journals cleaned up, second recovery idempotent, legacy tree untouched throughout. Manifest records `.persistence` entries; no production change was required. Platform distinction: verified on Windows natively; macOS/Linux remain PENDING NATIVE VERIFICATION. | VERIFIED (2026-12-10) |
 | PKG-ASSUME-06 | Quiescence probe cannot *prove* no legacy F1 writer exists (per-operation lock holding); verification backstop (post-copy hash) is the compensating control. | Accepted risk |
 | F1 writer exclusion | No protocol exists for F1 stores; migration relies on the precondition "close other instances" + verification backstop (approved B-03). | Documented precondition |
 | Network drives | `FileLock` semantics on SMB/NFS destinations are unreliable; out of scope. | Known limitation |
