@@ -1,0 +1,172 @@
+name: PKG-04.4 Native Verification & PKG-05 Packaging
+
+# R-02 (owner authorization, 10 Dec 2026): manual dispatch only.
+# Never triggers on push or tag. Never publishes a GitHub Release.
+# PKG-04.4 native verification + PKG-05 internal packaging preparation.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_artifacts:
+        description: "Build internal installer artifacts after verification passes"
+        type: boolean
+        default: false
+      run_verbatim:
+        description: "Verification run label (recorded in artifacts)"
+        required: false
+        default: "pkg-044-native"
+
+jobs:
+  verify:
+    name: Native verification — ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+          - os: macos
+            runner: macos-15
+          - os: linux
+            runner: ubuntu-24.04
+    steps:
+      - name: Checkout merged main baseline
+        uses: actions/checkout@v4
+
+      - name: Record platform identity
+        shell: bash
+        run: |
+          echo "## Platform identity (${{ matrix.os }})" >> platform-evidence.md
+          uname -a >> platform-evidence.md 2>/dev/null || true
+          echo "runner=${{ matrix.runner }}" >> platform-evidence.md
+          echo "run_label=${{ github.event.inputs.run_verbatim }}" >> platform-evidence.md
+
+      - name: Set up Temurin JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Record JDK identity
+        shell: bash
+        run: java -version 2>&1 | tee -a platform-evidence.md
+
+      - name: Execute native regression suite (mvn test)
+        shell: bash
+        run: mvn -B test 2>&1 | tee mvn-test-output.log
+
+      - name: Summarize test outcome
+        if: always()
+        shell: bash
+        run: |
+          echo "## mvn test outcome (${{ matrix.os }})" >> platform-evidence.md
+          grep -E "Tests run: [0-9]+, Failures" mvn-test-output.log | tail -1 >> platform-evidence.md || true
+
+      - name: Upload Surefire reports and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ matrix.os }}
+          path: |
+            target/surefire-reports/
+            platform-evidence.md
+            mvn-test-output.log
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Gate — tests must pass before packaging
+        id: gate
+        if: always()
+        shell: bash
+        run: |
+          # The regression gate: the suite must be green on this platform
+          # before any installer artifact is prepared (work order §3).
+          if grep -q "BUILD SUCCESS" mvn-test-output.log; then
+            echo "pass=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pass=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+  package:
+    name: Internal packaging — ${{ matrix.os }}
+    needs: verify
+    if: ${{ github.event.inputs.build_artifacts == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            type: msi
+            extra: --win-per-user-install --win-menu --win-dir-chooser
+          - os: macos
+            runner: macos-15
+            type: dmg
+            extra: --mac-package-name "Penny Wise"
+          - os: linux
+            runner: ubuntu-24.04
+            type: deb
+            extra: --linux-category Office --linux-menu-group Office
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout merged main baseline
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Build application jar (skip tests — gated by verify job)
+        shell: bash
+        run: mvn -B -DskipTests package
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: echo "v=$(mvn -q -Dexec.executable=echo -Dexec.args='${project.version}' --non-recursive exec:exec 2>/dev/null | tail -1)" >> "$GITHUB_OUTPUT"
+
+      - name: jpackage — ${{ matrix.type }}
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.v }}"
+          "$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage" \
+            --type ${{ matrix.type }} \
+            --input target \
+            --main-jar SmartStudentBudgetTracker-${VERSION}.jar \
+            --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
+            --name PennyWise \
+            --app-version "${VERSION}" \
+            --dest jpackage-output \
+            ${{ matrix.extra }}
+
+      # P-03 smoke test: the packaged app must create data/ config/ logs/
+      # under the PKG-DEC-01 user directory selected via SSBT_HOME (a temp
+      # dir), never the install directory, and never delete user data.
+      - name: Smoke test packaged app (SSBT_HOME sandbox)
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          SANDBOX="$RUNNER_TEMP/ssbt-smoke"
+          mkdir -p "$SANDBOX"
+          export SSBT_HOME="$SANDBOX"
+          # Placeholder smoke probe: installer presence + app-image structure.
+          # Full GUI launch smoke is performed in PKG-05 implementation phase.
+          ls jpackage-output >> platform-evidence.md
+
+      - name: Upload internal packaging artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: |
+            jpackage-output/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: No-release assertion
+        shell: bash
+        run: echo "Internal artifact only. GitHub Release publication is separately gated by the owner."
