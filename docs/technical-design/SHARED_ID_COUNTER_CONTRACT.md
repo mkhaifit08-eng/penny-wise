@@ -3,7 +3,7 @@
 | Metadata | Details |
 |---|---|
 | Project | Smart Student Budget Tracker |
-| Status | DRAFT — for backend coordination; not an approved integration contract |
+| Status | APPROVED |
 | Prepared by | Amzar, Feature 1 owner, with AI assistance |
 | Scope | Shared allocation rules and the proposed Java service boundary |
 
