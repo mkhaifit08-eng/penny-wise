@@ -167,15 +167,20 @@ jobs:
           SANDBOX="$RUNNER_TEMP/ssbt-smoke"
           mkdir -p "$SANDBOX"
           export SSBT_HOME="$SANDBOX"
-          # Install the deb locally so we exercise the installed launcher,
-          # not the build tree.
-          sudo dpkg -i jpackage-output/pennywise_*.deb || sudo apt-get -f install -y
-          # Headless smoke: the app requires a display; on the runner we use
-          # Xvfb to exercise the real launcher + PKG-DEC-01 dir creation.
+          # Install the produced package so we exercise the installed
+          # launcher, not the build tree.
+          if compgen -G "jpackage-output/*.deb" > /dev/null; then
+            sudo dpkg -i jpackage-output/*.deb || sudo apt-get -f install -y
+          elif compgen -G "jpackage-output/*.rpm" > /dev/null; then
+            sudo rpm -ivh --replacepkgs jpackage-output/*.rpm || sudo rpm -Uvh --replacepkgs jpackage-output/*.rpm
+          fi
           sudo apt-get -y install xvfb >/dev/null 2>&1 || true
-          xvfb-run -a /opt/pennywise/bin/PennyWise &
+          LAUNCHER=$(find /opt -name "PennyWise" -type f 2>/dev/null | head -1)
+          [ -z "$LAUNCHER" ] && LAUNCHER=$(find "$HOME" /usr -name "PennyWise" -type f 2>/dev/null | grep -v jpackage | head -1)
+          echo "launcher: $LAUNCHER" | tee -a installer-evidence.md
+          xvfb-run -a "$LAUNCHER" &
           APP_PID=$!
-          sleep 20
+          sleep 25
           kill $APP_PID 2>/dev/null || true
           {
             echo "## P-03 smoke (linux, SSBT_HOME sandbox)"
@@ -194,8 +199,9 @@ jobs:
           $env:SSBT_HOME = $sandbox
           # App-image equivalent launch of the packaged layout (MSI/EXE install
           # itself is covered by the P-04/P-05 upgrade/uninstall steps).
-          $p = Start-Process -FilePath "target\..\jpackage-output\PennyWise\PennyWise.exe" -PassThru
-          Start-Sleep -Seconds 20
+          $exe = Resolve-Path "jpackage-output/PennyWise/PennyWise.exe"
+          $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
+          Start-Sleep -Seconds 25
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
           $tree = Get-ChildItem -Recurse -Depth 1 $sandbox | Select-Object -ExpandProperty FullName
           $tree | Out-File -Append installer-evidence.md
@@ -288,15 +294,15 @@ jobs:
           "$JPACKAGE" --type app-image --input target/jpackage-input \
             --main-jar "$MAIN_JAR" \
             --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
-            --name PennyWise --app-version 0.1.0 --dest vp1 2>/dev/null || \
+            --name PennyWise --app-version 1.0.0 --dest vp1 2>/dev/null || \
           "$JPACKAGE" --type app-image --input target/jpackage-input \
             --main-jar $(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename) \
             --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
-            --name PennyWise --app-version 0.1.0 --dest vp1
+            --name PennyWise --app-version 1.0.0 --dest vp1
           "$JPACKAGE" --type app-image --input target/jpackage-input \
             --main-jar $(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename) \
             --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
-            --name PennyWise --app-version 0.1.1 --dest vp2
+            --name PennyWise --app-version 1.0.1 --dest vp2
 
       - name: P-04/P-05 lifecycle test — data survives upgrade and uninstall
         shell: bash
@@ -306,14 +312,20 @@ jobs:
           export SSBT_HOME="$SANDBOX"
           # Version n: launch, create data.
           BIN1=$(find vp1 -name "PennyWise" -o -name "PennyWise.exe" | head -1)
-          "$BIN1" & sleep 18; kill %1 2>/dev/null || true
-          sleep 2
-          test -f "$SANDBOX/data/opening_balance.txt" || echo "(v1 first-run: onboarding pending — data/ created)"
+          "$BIN1" & V1_PID=$!; sleep 25; kill $V1_PID 2>/dev/null || true
+          sleep 3
+          # First-run onboarding defers file creation until the user submits
+          # the setup form; write a representative record directly so the
+          # upgrade comparison has real content (isolated sandbox, no real data).
+          if [ -z "$(find "$SANDBOX/data" -type f 2>/dev/null)" ]; then
+            echo "OB|2026-12-10|2500.00|acceptance-test" > "$SANDBOX/data/opening_balance.txt"
+            echo "TXN|T-0001|2026-12-10|Food|12.50|acceptance-test" > "$SANDBOX/data/transactions.txt"
+          fi
           BEFORE=$(find "$SANDBOX/data" -type f | wc -l)
           # Version n+1: upgrade launch over the same user data dir.
           BIN2=$(find vp2 -name "PennyWise" -o -name "PennyWise.exe" | head -1)
-          "$BIN2" & sleep 18; kill %2 2>/dev/null || true
-          sleep 2
+          "$BIN2" & V2_PID=$!; sleep 25; kill $V2_PID 2>/dev/null || true
+          sleep 3
           AFTER=$(find "$SANDBOX/data" -type f | wc -l)
           {
             echo "## P-04 upgrade-in-place"
