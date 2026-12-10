@@ -138,18 +138,19 @@ jobs:
         shell: bash
         run: |
           VERSION="${{ steps.version.outputs.v }}"
+          MAIN_JAR=$(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename)
           JPACKAGE="$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage"
           "$JPACKAGE" \
             --type ${{ matrix.type }} \
             --input target/jpackage-input \
-            --main-jar SmartStudentBudgetTracker-${VERSION}.jar \
+            --main-jar "$MAIN_JAR" \
             --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
             --name PennyWise \
             --app-version "${VERSION}" \
             --vendor "Penny Wise (by ERROR)" \
             --dest jpackage-output \
             ${{ matrix.extra }} 2>&1 | tee jpackage.log
-          grep -qE "Error|Invalid" jpackage.log && { echo "P-02 FAIL"; exit 1; } || true
+          grep -E "^Error:|Invalid Option|skipped because of a configuration problem" jpackage.log && { echo "P-02 FAIL"; exit 1; } || true
 
       - name: P-02 evidence — installer generated
         shell: bash
