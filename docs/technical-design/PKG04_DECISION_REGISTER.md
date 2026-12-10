@@ -44,6 +44,8 @@ Verified by `mvn test` on this branch: **1126 tests, 0 failures, 0 errors**
 
 ## 4. Platform verification status
 
+**PKG-04.4 (2026-12-10):** Windows native verification executed — full suite 1128/1128 on Windows 11 / Temurin 25.0.5.1 (see `PKG044_NATIVE_VERIFICATION_REPORT.md`). macOS and Linux remain PENDING NATIVE VERIFICATION: no native runner was available (no GitHub Actions runners registered, no WSL, no SSH targets); no results fabricated. PKG-05 §2 defines the CI runner jobs that close this gap.
+
 | Platform | Status |
 |---|---|
 | Windows 11 (JDK 25, Adoptium) | **PASS** — full suite executed natively on this machine. `%LOCALAPPDATA%\PennyWise` resolution logic unit-tested with temp dirs; real `LOCALAPPDATA` write not exercised by tests (real user directory deliberately untouched). |
