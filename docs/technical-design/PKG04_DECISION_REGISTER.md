@@ -44,7 +44,7 @@ Verified by `mvn test` on this branch: **1126 tests, 0 failures, 0 errors**
 
 ## 4. Platform verification status
 
-**PKG-04.4 (2026-12-10):** Windows native verification executed — full suite 1128/1128 on Windows 11 / Temurin 25.0.5.1 (see `PKG044_NATIVE_VERIFICATION_REPORT.md`). macOS and Linux remain PENDING NATIVE VERIFICATION: no native runner was available (no GitHub Actions runners registered, no WSL, no SSH targets); no results fabricated. PKG-05 §2 defines the CI runner jobs that close this gap.
+**PKG-04.4 (2026-12-10, FINAL):** native verification COMPLETE on all three platforms via the R-02-authorized CI workflow (run 48543494884, commit `a4eeaac`): Windows/macOS/Linux each **1128 tests, 0 failures** on Temurin 25.0.5.1 — see `PKG044_NATIVE_VERIFICATION_REPORT.md` and `evidence-pkg044-*.md`. Two POSIX defects found and fixed (`a4eeaac`): WAL non-normalized lock path (production) and Windows-only test failure-injection (test). The GUI-launch gate belongs to PKG-05 acceptance (P-03).
 
 | Platform | Status |
 |---|---|
