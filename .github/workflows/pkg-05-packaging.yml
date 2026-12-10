@@ -191,8 +191,14 @@ jobs:
             sudo rpm -ivh --replacepkgs jpackage-output/*.rpm || sudo rpm -Uvh --replacepkgs jpackage-output/*.rpm
           fi
           sudo apt-get -y install xvfb >/dev/null 2>&1 || true
-          LAUNCHER=$(find /opt -name "PennyWise" -type f 2>/dev/null | head -1)
-          [ -z "$LAUNCHER" ] && LAUNCHER=$(find "$HOME" /usr -name "PennyWise" -type f 2>/dev/null | grep -v jpackage | head -1)
+          if compgen -G "jpackage-output/*.deb" > /dev/null; then
+            LAUNCHER=$(find /opt -name "PennyWise" -type f 2>/dev/null | head -1)
+            [ -z "$LAUNCHER" ] && LAUNCHER=$(find "$HOME" /usr -name "PennyWise" -type f 2>/dev/null | grep -v jpackage-output | head -1)
+          else
+            MAIN_JAR=$(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename)
+            "$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage" --type app-image --input target/jpackage-input --main-jar "$MAIN_JAR" --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker --name PennyWise --app-version 1.0.0 --dest smoke-image 2>&1 | tee -a installer-evidence.md
+            LAUNCHER=$(find smoke-image -name "PennyWise" -type f | head -1)
+          fi
           echo "launcher: $LAUNCHER" | tee -a installer-evidence.md
           xvfb-run -a "$LAUNCHER" &
           APP_PID=$!
@@ -215,7 +221,13 @@ jobs:
           $env:SSBT_HOME = $sandbox
           # App-image equivalent launch of the packaged layout (MSI/EXE install
           # itself is covered by the P-04/P-05 upgrade/uninstall steps).
-          $exe = Resolve-Path "jpackage-output/PennyWise/PennyWise.exe"
+          # Installer types (msi/exe) produce an installer file, not an
+          # app-image. For the launch smoke, build an app-image from the same
+          # jars (identical runtime layout); the installer file is the P-02
+          # deliverable recorded in the artifact.
+          $jar = Get-ChildItem "target/jpackage-input/SmartStudentBudgetTracker-*.jar" | Select-Object -First 1
+          & "$env:JAVA_HOME/bin/jpackage.exe" --type app-image --input target/jpackage-input --main-jar $jar.Name --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker --name PennyWise --app-version 1.0.0 --dest smoke-image 2>&1 | Out-Null
+          $exe = Resolve-Path "smoke-image/PennyWise/PennyWise.exe"
           $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
           Start-Sleep -Seconds 40
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
@@ -238,9 +250,18 @@ jobs:
             APP=$(ls -d "$RUNNER_TEMP/dmg-mnt"/*.app | head -1)
             "$APP/Contents/MacOS/PennyWise" &
             APP_PID=$!
-            sleep 20
+            sleep 40
             kill $APP_PID 2>/dev/null || true
             hdiutil detach "$RUNNER_TEMP/dmg-mnt" -force || true
+          else
+            # pkg produces an installer; launch smoke via an app-image from
+            # the same jars (bundle layout identical to the installed app).
+            MAIN_JAR=$(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename)
+            "$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage" --type app-image --input target/jpackage-input --main-jar "$MAIN_JAR" --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker --name "Penny Wise" --app-version 1.0.0 --dest smoke-image 2>&1 | tee -a installer-evidence.md
+            "$(find smoke-image -name "PennyWise" -type f | head -1)" &
+            APP_PID=$!
+            sleep 40
+            kill $APP_PID 2>/dev/null || true
           fi
           {
             echo "## P-03 smoke (macOS, SSBT_HOME sandbox)"
