@@ -183,18 +183,16 @@ jobs:
           SANDBOX="$RUNNER_TEMP/ssbt-smoke"
           mkdir -p "$SANDBOX"
           export SSBT_HOME="$SANDBOX"
-          # Install the produced package so we exercise the installed
-          # launcher, not the build tree.
-          if compgen -G "jpackage-output/*.deb" > /dev/null; then
-            sudo dpkg -i jpackage-output/*.deb || sudo apt-get -f install -y
-          elif compgen -G "jpackage-output/*.rpm" > /dev/null; then
-            sudo rpm -ivh --replacepkgs jpackage-output/*.rpm || sudo rpm -Uvh --replacepkgs jpackage-output/*.rpm
-          fi
           sudo apt-get -y install xvfb >/dev/null 2>&1 || true
           if compgen -G "jpackage-output/*.deb" > /dev/null; then
+            # deb: install and launch the real installed launcher.
+            sudo dpkg -i jpackage-output/*.deb || sudo apt-get -f install -y
             LAUNCHER=$(find /opt -name "PennyWise" -type f 2>/dev/null | head -1)
             [ -z "$LAUNCHER" ] && LAUNCHER=$(find "$HOME" /usr -name "PennyWise" -type f 2>/dev/null | grep -v jpackage-output | head -1)
           else
+            # rpm: the Ubuntu runner cannot satisfy rpm database dependencies
+            # (/bin/sh provider); the rpm file is the P-02 deliverable, and
+            # the launch smoke uses an app-image from the same jars.
             MAIN_JAR=$(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename)
             "$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage" --type app-image --input target/jpackage-input --main-jar "$MAIN_JAR" --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker --name PennyWise --app-version 1.0.0 --dest smoke-image 2>&1 | tee -a installer-evidence.md
             LAUNCHER=$(find smoke-image -name "PennyWise" -type f | head -1)
@@ -267,7 +265,11 @@ jobs:
             echo "## P-03 smoke (macOS, SSBT_HOME sandbox)"
             find "$SANDBOX" -maxdepth 2 | sed 's/^/  /'
           } | tee -a installer-evidence.md
-          test -d "$SANDBOX/data" || { echo "P-03 FAIL: data/ not created"; exit 1; }
+          if ! test -d "$SANDBOX/data"; then
+            echo "P-03 FAIL: data/ not created; smoke-image contents:"
+            find smoke-image -maxdepth 3 | sed 's/^/  /'
+            exit 1
+          fi
           echo "P-03 PASS (data/ created under sandboxed user dir)"
 
       - name: P-07 secret inspection — installer payload + logs
@@ -372,6 +374,8 @@ jobs:
           {
             echo "## P-04 upgrade-in-place"
             echo "data files before upgrade: $BEFORE / after: $AFTER (no loss: AFTER >= BEFORE)"
+            echo "sandbox data files after upgrade:"
+            find "$SANDBOX/data" -type f | sed 's/^/  /'
             echo "## P-05 uninstall simulation: install dir (vp1) removed"
             rm -rf vp1
             echo "user data after uninstall of v1 install dir:"
