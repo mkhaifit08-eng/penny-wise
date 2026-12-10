@@ -75,8 +75,15 @@ public final class BootstrapRootSelector {
         boolean migrated = false;
         String warning = null;
         try (MigrationLock migrationLock = acquireMigrationLock(lockFile)) {
+            Path legacyRoot = legacyRootOrNull();
+            if (legacyRoot == null) {
+                // No legacy data/ anywhere (e.g. a packaged app double-clicked
+                // on a fresh machine): nothing to migrate, use the OS default.
+                AppPaths.freezeRoot(base, "os-default");
+                return new Election(base, "os-default", null);
+            }
             LegacyMigrationService service = new LegacyMigrationService(
-                    legacyRootOrNull(), base);
+                    legacyRoot, base);
             if (!service.legacyHasPayload()) {
                 // Fresh installation: no migration needed; marker records it so
                 // later launches short-circuit.
