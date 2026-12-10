@@ -49,9 +49,20 @@ jobs:
             echo "run_label=${{ github.event.inputs.run_verbatim }}"
           } > platform-evidence.md
           java -version 2>&1 | tee -a platform-evidence.md
-      - name: Execute native regression suite (mvn test)
+      - name: Execute native regression suite (mvn test, retry on infra 429)
         shell: bash
-        run: mvn -B test -Dpkg.javafx.classifier=${{ matrix.javafx }} 2>&1 | tee mvn-test-output.log
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            mvn -B test -Dpkg.javafx.classifier=${{ matrix.javafx }} 2>&1 | tee mvn-test-output.log && break
+            if grep -q "HTTP Status: 429" mvn-test-output.log; then
+              echo "Maven Central rate-limited (attempt $attempt); cooling down 120 s"
+              sleep 120
+            else
+              exit 1
+            fi
+          done
+          grep -q "BUILD SUCCESS" mvn-test-output.log || { echo "P-01 FAIL after retries"; exit 1; }
       - name: Gate — tests must pass
         if: always()
         shell: bash
