@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -73,6 +75,7 @@ import com.errorocc8.smartstudentbudgettracker.store.TransactionStore;
  * exclusive locking) and G-21 ({@link AssessmentSnapshotRepository} delegation
  * to {@link AssessmentSnapshotStore}).
  */
+@ExtendWith(TestAppRootExtension.class)
 class G19NonSnapshotPersistenceWiringTest {
 
     private static final Instant NOW = Instant.parse("2026-12-08T06:00:00Z");

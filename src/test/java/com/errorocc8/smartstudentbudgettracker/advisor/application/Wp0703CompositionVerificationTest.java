@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -71,6 +73,7 @@ import com.errorocc8.smartstudentbudgettracker.store.TransactionStore;
  * function is supplied by the test as the caller (C-5), never derived by
  * the composition root.</p>
  */
+@ExtendWith(TestAppRootExtension.class)
 class Wp0703CompositionVerificationTest {
 
     @TempDir

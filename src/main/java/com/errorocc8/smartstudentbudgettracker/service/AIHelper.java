@@ -23,8 +23,19 @@ public class AIHelper {
     private static final String DEFAULT_MODEL = "ilmu-glm-5.3";
     private static final int DEFAULT_CONNECT_TIMEOUT_MILLIS = 10_000;
     private static final int DEFAULT_READ_TIMEOUT_MILLIS = 30_000;
-    private static final Path DEFAULT_CONFIG_PATH = AppPaths.config("config.txt");
-    private static final Path DEFAULT_LOG_PATH = AppPaths.root("ai_log.txt");
+    // PKG-04.3 WP04.3-B (B-01): defaults resolve lazily, never in a static
+    // initializer, so constructing AIHelper before root freeze fails cleanly
+    // instead of poisoning the class with ExceptionInInitializerError.
+    private static Path defaultConfigPath() {
+        return AppPaths.config("config.txt");
+    }
+
+    // PKG-04.3 WP04.3-D: the AI log lives under logs/; RetentionPurgeService
+    // must reference the same path so the shared AILogFileLock coordination
+    // contract holds (both writers changed in the same change-set).
+    private static Path defaultLogPath() {
+        return AppPaths.logs("ai_log.txt");
+    }
 
     private final String endpoint;
     private final String model;
@@ -35,7 +46,7 @@ public class AIHelper {
 
     /** Creates an ILMU helper using the project's local configuration and log paths. */
     public AIHelper() {
-        this(DEFAULT_ENDPOINT, DEFAULT_MODEL, DEFAULT_CONFIG_PATH, DEFAULT_LOG_PATH,
+        this(DEFAULT_ENDPOINT, DEFAULT_MODEL, defaultConfigPath(), defaultLogPath(),
                 DEFAULT_CONNECT_TIMEOUT_MILLIS, DEFAULT_READ_TIMEOUT_MILLIS);
     }
 
@@ -223,6 +234,29 @@ public class AIHelper {
             });
         } catch (IOException exception) {
             throw new AILoggingException("The AI reply could not be saved, so it cannot be displayed.", exception);
+        }
+    }
+
+    /** Package-private test hook (WP04.3-E): the resolved log path. */
+    Path logPathForVerification() {
+        return logPath;
+    }
+
+    /** Package-private test hook (WP04.3-E): appends a bare line through the same locked write path. */
+    void appendToLogForVerification(String line) throws AILoggingException {
+        try {
+            AILogFileLock.withExclusiveLock(logPath, () -> {
+                Path parent = logPath.getParent();
+                if (parent != null) {
+                    Files.createDirectories(parent);
+                }
+                Files.writeString(logPath, line + System.lineSeparator(),
+                        StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE, StandardOpenOption.WRITE,
+                        StandardOpenOption.APPEND);
+            });
+        } catch (IOException exception) {
+            throw new AILoggingException("Test append failed.", exception);
         }
     }
 

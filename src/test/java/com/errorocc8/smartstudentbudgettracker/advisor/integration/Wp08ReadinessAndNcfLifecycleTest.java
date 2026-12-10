@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -50,6 +52,7 @@ import com.errorocc8.smartstudentbudgettracker.store.TransactionStore;
  * {@code evaluateFromAssessmentResult} through the facade's production
  * {@code requestFullAssessment} seam).
  */
+@ExtendWith(TestAppRootExtension.class)
 class Wp08ReadinessAndNcfLifecycleTest {
 
     @TempDir

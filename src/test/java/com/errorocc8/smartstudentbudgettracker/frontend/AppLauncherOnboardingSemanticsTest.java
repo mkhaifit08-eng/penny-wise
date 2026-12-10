@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
@@ -24,6 +26,7 @@ import com.errorocc8.smartstudentbudgettracker.model.OpeningBalance;
  * opening balance, and the target must not be silently created with a
  * hardcoded RM1.00 goal (WIX1002 review finding, AppLauncher.finishSetup).
  */
+@ExtendWith(TestAppRootExtension.class)
 class AppLauncherOnboardingSemanticsTest {
 
     @TempDir

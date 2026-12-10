@@ -24,7 +24,10 @@ import com.errorocc8.smartstudentbudgettracker.advisor.storage.codec.TxtRecordCo
  */
 public class ConversationHistoryStore {
 
-    public static final Path DEFAULT_HISTORY_PATH = com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_conversation_history.txt");
+    // PKG-04.3 WP04.3-B (B-01): lazy resolution (no eager AppPaths static).
+    public static Path defaultHistoryPath() {
+        return com.errorocc8.smartstudentbudgettracker.service.AppPaths.data("f3_conversation_history.txt");
+    }
     public static final String ENTITY_NAME = "F3_CONVERSATION_HISTORY";
     public static final int SCHEMA_VERSION = 1;
     public static final int DEFAULT_RETENTION_DAYS = 30;
@@ -36,7 +39,7 @@ public class ConversationHistoryStore {
     private final Clock clock;
 
     public ConversationHistoryStore() {
-        this(DEFAULT_HISTORY_PATH, Clock.systemUTC());
+        this(defaultHistoryPath(), Clock.systemUTC());
     }
 
     public ConversationHistoryStore(Path historyPath) {

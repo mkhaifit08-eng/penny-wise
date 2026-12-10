@@ -60,6 +60,44 @@ public final class SharedCounterMigrator {
     private SharedCounterMigrator() {
     }
 
+    /**
+     * Entity-scan target path policy (PKG-04.2 Rev 3, B-06; WP04.3-D). Scan
+     * targets record a path in the counter record; it must be interpreted
+     * relative to the directory that holds the counter file — never the
+     * process working directory — with traversal and out-of-root absolute
+     * paths rejected fail-closed. Absolute paths inside the permitted root are
+     * accepted unchanged (legacy journals legitimately recorded absolute
+     * source paths). The journal record format itself is unchanged.
+     *
+     * @param counterFile the authoritative counter file in scope
+     * @param rawPath the recorded path field (parts[2] of the scan target)
+     * @return the resolved, containment-checked entity file path
+     */
+    static Path resolveEntityScanPath(Path counterFile, String rawPath) {
+        if (rawPath == null || rawPath.isBlank()) {
+            throw new IllegalStateException("Entity scan target path is blank"
+                    + " (fail closed).");
+        }
+        Path dataRoot = counterFile.toAbsolutePath().normalize().getParent();
+        if (dataRoot == null) {
+            throw new IllegalStateException("Counter file has no parent directory:"
+                    + " " + counterFile + " (fail closed).");
+        }
+        Path raw = Path.of(rawPath);
+        Path resolved;
+        if (raw.isAbsolute()) {
+            resolved = raw.normalize();
+        } else {
+            resolved = dataRoot.resolve(raw).normalize();
+        }
+        if (!resolved.startsWith(dataRoot)) {
+            throw new IllegalStateException("Entity scan target escapes the"
+                    + " permitted data directory: " + rawPath + " resolves to "
+                    + resolved + " (fail closed).");
+        }
+        return resolved;
+    }
+
     /** One migrated counter's outcome. */
     public static final class MigratedCounter {
         private final String canonicalName;
@@ -477,7 +515,7 @@ public final class SharedCounterMigrator {
                     }
                     String canonical = parts[0];
                     String prefix = parts[1];
-                    Path entityFile = Path.of(parts[2]);
+                    Path entityFile = resolveEntityScanPath(counterFile, parts[2]);
                     long highest = highestEntityIdValue(entityFile, prefix);
                     int existing = indexOfName(names, count, canonical);
                     if (existing >= 0) {
@@ -546,7 +584,8 @@ public final class SharedCounterMigrator {
                     }
                     for (int i = 0; i < scanCount; i++) {
                         String[] parts = entityScanTargets[i].split("\\|", 3);
-                        long highest = highestEntityIdValue(Path.of(parts[2]), parts[1]);
+                        long highest = highestEntityIdValue(
+                                resolveEntityScanPath(counterFile, parts[2]), parts[1]);
                         if (highest > 0) {
                             throw new IllegalStateException("Confirmed-new"
                                     + " installation claimed but entity records exist"

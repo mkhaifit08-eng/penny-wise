@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -34,6 +36,7 @@ import com.errorocc8.smartstudentbudgettracker.advisor.storage.persistence.DataP
  * spy — while automatic Draft generation remains DISABLED (R-01 mappings
  * empty: zero Action Plans generated).
  */
+@ExtendWith(TestAppRootExtension.class)
 class Wp0805TriggerInvocationTest {
 
     @TempDir

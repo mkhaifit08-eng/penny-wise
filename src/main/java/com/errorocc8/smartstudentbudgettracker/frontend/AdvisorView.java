@@ -375,7 +375,7 @@ public class AdvisorView extends VBox {
         insightCard.getChildren().setAll(Fx.cardHeader("Insights",
                 "Patterns found when your health is checked.", null));
         InsightRecord[] records = new InsightPersistenceService(
-                InsightPersistenceService.DEFAULT_INSIGHTS_PATH).loadAll();
+                InsightPersistenceService.defaultInsightsPath()).loadAll();
         if (records.length == 0) {
             Label empty = Fx.label("No insights yet. Run a financial health check and anything "
                     + "worth knowing will show up here.", "text-muted");
@@ -412,7 +412,7 @@ public class AdvisorView extends VBox {
         planCard.getChildren().setAll(Fx.cardHeader("Suggested actions",
                 "Changes the Advisor proposes. Nothing happens until you review and confirm.", null));
         ActionPlanFileStore.Snapshot[] plans = new ActionPlanFileStore(
-                ActionPlanFileStore.DEFAULT_ACTION_PLANS_PATH).loadAll();
+                ActionPlanFileStore.defaultActionPlansPath()).loadAll();
         if (plans.length == 0) {
             planCard.getChildren().add(Fx.label("No suggestions right now.", "text-muted"));
             return;

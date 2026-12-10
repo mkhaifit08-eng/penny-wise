@@ -338,7 +338,7 @@ public final class Feature3ApplicationLifecycle {
         try {
             goalManagementService = new com.errorocc8.smartstudentbudgettracker.advisor.goal.GoalManagementService(
                     new com.errorocc8.smartstudentbudgettracker.advisor.goal
-                            .GoalFileStore(com.errorocc8.smartstudentbudgettracker.advisor.goal.GoalFileStore.DEFAULT_GOALS_PATH),
+                            .GoalFileStore(com.errorocc8.smartstudentbudgettracker.advisor.goal.GoalFileStore.defaultGoalsPath()),
                     savingsBoundary);
         } catch (java.io.IOException | com.errorocc8.smartstudentbudgettracker.advisor.storage.codec.PersistenceFormatException goalStartupFailure) {
             throw new IllegalStateException(
@@ -352,7 +352,7 @@ public final class Feature3ApplicationLifecycle {
                             .ActionPlanPersistenceAdapter(
                     new com.errorocc8.smartstudentbudgettracker.advisor.action
                             .ActionPlanFileStore(com.errorocc8.smartstudentbudgettracker.advisor.action
-                            .ActionPlanFileStore.DEFAULT_ACTION_PLANS_PATH),
+                            .ActionPlanFileStore.defaultActionPlansPath()),
                     new com.errorocc8.smartstudentbudgettracker.advisor.action
                             .ActionIdempotencyRegistry());
         } catch (java.io.IOException | com.errorocc8.smartstudentbudgettracker.advisor.storage.codec.PersistenceFormatException actionStartupFailure) {

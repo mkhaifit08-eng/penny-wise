@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.errorocc8.smartstudentbudgettracker.bootstrap.TestAppRootExtension;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -56,6 +58,7 @@ import com.errorocc8.smartstudentbudgettracker.store.TransactionStore;
  * the F2 chain runs over a stub {@code F1ReadAdapter} (C-2 outstanding, as
  * accepted). No live AI; no GUI; no bootstrap of {@code main()}.</p>
  */
+@ExtendWith(TestAppRootExtension.class)
 class G03InsightIntegrationTest {
 
     @TempDir
