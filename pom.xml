@@ -10,12 +10,30 @@
         <maven.compiler.release>25</maven.compiler.release>
         <exec.mainClass>com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker</exec.mainClass>
         <javafx.version>25.0.1</javafx.version>
+        <!-- PKG-05.1: main artifact carries no classifier; used by the jpackage main-jar lookup. -->
+        <app.main.jar>SmartStudentBudgetTracker-${project.version}.jar</app.main.jar>
+        <!-- PKG-05.1: JavaFX classifier; overridable via -Dpkg.javafx.classifier=win|linux|mac
+             (CI sets it explicitly per runner to avoid detection fragility). -->
+        <pkg.javafx.classifier>win</pkg.javafx.classifier>
     </properties>
     <dependencies>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
+            <classifier>${pkg.javafx.classifier}</classifier>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-graphics</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>${pkg.javafx.classifier}</classifier>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-base</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>${pkg.javafx.classifier}</classifier>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -23,6 +41,9 @@
             <version>5.11.4</version>
             <scope>test</scope>
         </dependency>
+        <!-- PKG-05.1: JavaFX platform-specific artifacts so jpackage input
+             carries the native libs for the build host. Scope runtime keeps
+             them out of compilation but in the packaged image. -->
     </dependencies>
     <build>
         <plugins>
@@ -33,6 +54,40 @@
                 <configuration>
                     <mainClass>com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker</mainClass>
                 </configuration>
+            </plugin>
+            <!-- PKG-05.1: repackage the plain jar with Main-Class and the
+                 JavaFX runtime jars referenced on the classpath so jpackage
+                 can launch it from the bundled runtime without modules. -->
+            <plugin>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.1</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker</mainClass>
+                            <addClasspath>true</addClasspath>
+                            <classpathPrefix>app/</classpathPrefix>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+            <!-- PKG-05.1: assemble a clean jpackage input directory (app jar +
+                 JavaFX runtime jars; test scopes excluded by scope filtering). -->
+            <plugin>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-jpackage-input</id>
+                        <phase>package</phase>
+                        <goals><goal>copy-dependencies</goal></goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <excludeGroupIds>org.junit.jupiter,org.junit.platform,org.opentest4j,org.apiguardian</excludeGroupIds>
+                            <outputDirectory>${project.build.directory}/jpackage-input</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
