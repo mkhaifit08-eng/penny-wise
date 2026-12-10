@@ -142,8 +142,13 @@ jobs:
         run: |
           V=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout)
           V=${V%-SNAPSHOT}
+          # macOS jpackage bundlers reject a leading-zero first component
+          # (0.1.x); normalize to a compliant version for packaging while
+          # recording the project version for traceability.
+          MAC_V=$(echo "$V" | awk -F. '{if ($1 == 0) { print "1." $2 "." ($3 == "" ? "0" : $3) } else print $0 }')
           echo "v=$V" >> "$GITHUB_OUTPUT"
-          echo "application version: $V" >> platform-evidence.md
+          echo "macv=$MAC_V" >> "$GITHUB_OUTPUT"
+          echo "application project version: $V; macOS packaging version: $MAC_V" >> platform-evidence.md
 
       - name: jpackage — ${{ matrix.type }} (unsigned internal build)
         shell: bash
@@ -157,7 +162,7 @@ jobs:
             --main-jar "$MAIN_JAR" \
             --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
             --name PennyWise \
-            --app-version "${VERSION}" \
+            --app-version "${{ runner.os == 'macOS' && steps.version.outputs.macv || steps.version.outputs.v }}" \
             --vendor "Penny Wise (by ERROR)" \
             --dest jpackage-output \
             ${{ matrix.extra }} 2>&1 | tee jpackage.log
@@ -191,7 +196,7 @@ jobs:
           echo "launcher: $LAUNCHER" | tee -a installer-evidence.md
           xvfb-run -a "$LAUNCHER" &
           APP_PID=$!
-          sleep 25
+          sleep 40
           kill $APP_PID 2>/dev/null || true
           {
             echo "## P-03 smoke (linux, SSBT_HOME sandbox)"
@@ -212,7 +217,7 @@ jobs:
           # itself is covered by the P-04/P-05 upgrade/uninstall steps).
           $exe = Resolve-Path "jpackage-output/PennyWise/PennyWise.exe"
           $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
-          Start-Sleep -Seconds 25
+          Start-Sleep -Seconds 40
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
           $tree = Get-ChildItem -Recurse -Depth 1 $sandbox | Select-Object -ExpandProperty FullName
           $tree | Out-File -Append installer-evidence.md
@@ -322,8 +327,11 @@ jobs:
           mkdir -p "$SANDBOX"
           export SSBT_HOME="$SANDBOX"
           # Version n: launch, create data.
-          BIN1=$(find vp1 -name "PennyWise" -o -name "PennyWise.exe" | head -1)
-          "$BIN1" & V1_PID=$!; sleep 25; kill $V1_PID 2>/dev/null || true
+          BIN1=$(find vp1 \( -name "PennyWise" -o -name "PennyWise.exe" \) -type f | head -1)
+          echo "v1 launcher: $BIN1" | tee -a lifecycle-evidence.md
+          [ -x "$BIN1" ] || { echo "P-04 BLOCKED: launcher not found"; exit 1; }
+          "$BIN1" & V1_PID=$!; sleep 30; kill $V1_PID 2>/dev/null || true
+          sleep 5
           sleep 3
           # First-run onboarding defers file creation until the user submits
           # the setup form; write a representative record directly so the
@@ -334,9 +342,11 @@ jobs:
           fi
           BEFORE=$(find "$SANDBOX/data" -type f | wc -l)
           # Version n+1: upgrade launch over the same user data dir.
-          BIN2=$(find vp2 -name "PennyWise" -o -name "PennyWise.exe" | head -1)
-          "$BIN2" & V2_PID=$!; sleep 25; kill $V2_PID 2>/dev/null || true
-          sleep 3
+          BIN2=$(find vp2 \( -name "PennyWise" -o -name "PennyWise.exe" \) -type f | head -1)
+          echo "v2 launcher: $BIN2" | tee -a lifecycle-evidence.md
+          [ -x "$BIN2" ] || { echo "P-04 BLOCKED: launcher not found"; exit 1; }
+          "$BIN2" & V2_PID=$!; sleep 30; kill $V2_PID 2>/dev/null || true
+          sleep 5
           AFTER=$(find "$SANDBOX/data" -type f | wc -l)
           {
             echo "## P-04 upgrade-in-place"
