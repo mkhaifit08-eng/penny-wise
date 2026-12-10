@@ -696,7 +696,11 @@ class G19NonSnapshotPersistenceWiringTest {
 
         // Clean missing scan must not create stray journal or lock files.
         WriteAheadJournal emptyJournal = new WriteAheadJournal(journalFile, lockFile);
-        assertEquals(lockFile, emptyJournal.getLockFile());
+        // PKG-04.4: the journal canonicalizes paths (absolute + normalized),
+        // so compare canonically — a @TempDir path may itself carry
+        // platform-specific segments.
+        assertEquals(lockFile.toAbsolutePath().normalize(),
+                emptyJournal.getLockFile());
         assertEquals(0, emptyJournal.scan().getRecords().length);
         assertFalse(Files.exists(journalFile));
         assertFalse(Files.exists(lockFile));

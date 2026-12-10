@@ -66,8 +66,15 @@ public final class WriteAheadJournal {
         if (journalFile.toAbsolutePath().normalize().equals(lockFile.toAbsolutePath().normalize())) {
             throw new IllegalArgumentException("lockFile must be distinct from journalFile.");
         }
-        this.journalFile = journalFile;
-        this.lockFile = lockFile;
+        // Store canonical (absolute, normalized) forms. A lock path carrying
+        // a non-normalized segment (e.g. "nested/../f3_...lock") opens
+        // correctly on Windows but races directory creation on POSIX, where
+        // FileChannel.open resolves ".." after the parent exists check and
+        // can raise NoSuchFileException under concurrency (PKG-04.4 native
+        // verification finding). Canonicalization preserves lock identity:
+        // nested/../X and X denote the same file on every filesystem.
+        this.journalFile = journalFile.toAbsolutePath().normalize();
+        this.lockFile = lockFile.toAbsolutePath().normalize();
     }
 
     public Path getJournalFile() {

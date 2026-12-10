@@ -272,15 +272,26 @@ class Wp04CorrectiveVerificationTest {
         String snapshotId = record.getSnapshotId();
         AssessmentSnapshot before = stack.snapshots.findBySnapshotId(snapshotId);
         assertEquals("CURRENT", before.getAggregateSourceStatus());
-        // Make the destination file read-only to force a persistence
-        // failure after COMMITTED (deterministic failure injection).
+        // Deterministic failure injection: block the persistence write.
+        // PKG-04.4 native finding: on POSIX, the write path stages a sibling
+        // temp file and renames it, so file-level writability does not block
+        // it (this test passed on Windows and failed on macOS/Linux).
+        // Making the parent DIRECTORY read-only blocks the staging write on
+        // both Windows and POSIX.
         Path snapshotFile = stack.snapshots.getFilePath();
-        snapshotFile.toFile().setWritable(false);
+        Path parentDir = snapshotFile.toAbsolutePath().getParent();
+        boolean restored = parentDir.toFile().setWritable(false);
+        if (!restored && parentDir.toFile().canWrite()) {
+            // Directory writability not enforceable on this filesystem;
+            // fall back to the file-level injection for the Windows case.
+            snapshotFile.toFile().setWritable(false);
+        }
         try {
             assertThrows(IllegalStateException.class, () -> stack.coordinator
                     .updateSnapshotSourceStatus(snapshotId, "SUM-001",
                             "SOURCE_MODIFIED", "CURRENT"));
         } finally {
+            parentDir.toFile().setWritable(true);
             snapshotFile.toFile().setWritable(true);
         }
         // The in-memory repository still holds the original snapshot: the
