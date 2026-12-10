@@ -157,6 +157,12 @@ logs/
 *.exe
 *.msi
 
+# Except the published Windows build in release/ (made by build-exe.cmd),
+# so teammates can download and run the app straight from the repo.
+!/release/*.zip
+!/release/*.exe
+!/release/*.msi
+
 
 # ------------------------------------------------------------
 # 9. PROJECT-SPECIFIC BUILD OUTPUTS
