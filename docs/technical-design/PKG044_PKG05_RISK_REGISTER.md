@@ -31,3 +31,19 @@
 | PKG-05 workflow implementation | ✅ `.github/workflows/pkg-044-verify-and-package.yml` merged (PR #2); verification runs PASS ×3; internal packaging job ready (dispatch-gated) |
 | Signing certs | ⬜ not procured (R-05) |
 | **PKG-05 readiness** | **READY for implementation phase** — R-01/R-02 closed; native verification complete; remaining blockers: signing decision (R-05, deferred by owner) and packaged-GUI smoke test (P-03) |
+
+
+## 3. PKG-05 disposition addendum (10 Dec 2026, ~22:40 MYT)
+
+Owner direction cancelled the remaining duplicate PKG-05 implementation in
+favour of PR #13 (Amzar's local portable-EXE build reusing the PKG-05.1
+`jpackage-input` configuration). Full disposition:
+`PKG05_DISPOSITION_REPORT.md`. Key entries:
+
+| ID | Risk/update | Status |
+|---|---|---|
+| R-11 | PKG-05 acceptance workstream duplicated PR #13's Windows deliverable; CI acceptance jobs suspended | CLOSED by owner direction |
+| R-12 | Six internal installer artifacts exist (run 48558367156) but installed-launcher verification incomplete for msi/rpm/pkg launch paths and Linux lifecycle (headless DISPLAY) | OPEN — consolidate with PR #13 approach in a follow-up |
+| R-13 | PKG-05 CI artifact retention (30/14 days) may expire evidence | OPEN — archive artifacts to docs before expiry |
+| R-14 | Commit 55aa201 accidentally deleted three owner audit files; reverted in 97bf2da | RESOLVED |
+| PKG-05 readiness | **SUSPENDED** — Windows portable-EXE path proceeds via PR #13; CI installers remain as internal artifacts | — |
