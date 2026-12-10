@@ -103,12 +103,12 @@ jobs:
             runner: ubuntu-24.04
             javafx: linux
             type: deb
-            extra: --linux-category Office --linux-menu-group Office
+            extra: --linux-deb-maintainer "pennywise@errorocc8.example" --linux-menu-group Office
           - os: linux
             runner: ubuntu-24.04
             javafx: linux
             type: rpm
-            extra: --linux-category Office --linux-menu-group Office
+            extra: --linux-rpm-license-type "MIT" --linux-menu-group Office
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -282,10 +282,11 @@ jobs:
         run: |
           mvn -B -DskipTests package -Dpkg.javafx.classifier=${{ matrix.javafx }}
           cp target/SmartStudentBudgetTracker-*.jar target/jpackage-input/
+          MAIN_JAR=$(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename)
           mkdir -p vp1 vp2
           JPACKAGE="$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage"
           "$JPACKAGE" --type app-image --input target/jpackage-input \
-            --main-jar SmartStudentBudgetTracker-0.1.0.jar \
+            --main-jar "$MAIN_JAR" \
             --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker \
             --name PennyWise --app-version 0.1.0 --dest vp1 2>/dev/null || \
           "$JPACKAGE" --type app-image --input target/jpackage-input \
