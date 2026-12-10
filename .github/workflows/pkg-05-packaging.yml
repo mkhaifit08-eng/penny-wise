@@ -130,18 +130,7 @@ jobs:
 
       - name: Build application jar and jpackage input (tests gated by verify)
         shell: bash
-        run: |
-          set -o pipefail
-          for attempt in 1 2 3; do
-            mvn -B -DskipTests package -Dpkg.javafx.classifier=${{ matrix.javafx }} 2>&1 | tee build.log && break
-            if grep -q "HTTP Status: 429" build.log; then
-              echo "Maven Central rate-limited (attempt $attempt); cooling down 120 s"
-              sleep 120
-            else
-              exit 1
-            fi
-          done
-          grep -q "BUILD SUCCESS" build.log || { echo "build failed after retries"; exit 1; }
+        run: mvn -B -DskipTests package -Dpkg.javafx.classifier=${{ matrix.javafx }}
 
       - name: Stage jpackage input (app jar + JavaFX runtime jars)
         shell: bash
@@ -267,10 +256,7 @@ jobs:
             # the same jars (bundle layout identical to the installed app).
             MAIN_JAR=$(ls target/jpackage-input/SmartStudentBudgetTracker-*.jar | xargs -n1 basename)
             "$(dirname "$(readlink -f "$JAVA_HOME/bin/java")")/jpackage" --type app-image --input target/jpackage-input --main-jar "$MAIN_JAR" --main-class com.errorocc8.smartstudentbudgettracker.SmartStudentBudgetTracker --name "Penny Wise" --app-version 1.0.0 --dest smoke-image 2>&1 | tee -a installer-evidence.md
-            LAUNCHER=$(find smoke-image -type f -name "PennyWise" -path "*Contents/MacOS*" | head -1)
-            [ -z "$LAUNCHER" ] && LAUNCHER=$(find smoke-image -type f -perm +111 -name "PennyWise" | head -1)
-            echo "pkg launcher: $LAUNCHER" | tee -a installer-evidence.md
-            "$LAUNCHER" &
+            "$(find smoke-image -name "PennyWise" -type f | head -1)" &
             APP_PID=$!
             sleep 40
             kill $APP_PID 2>/dev/null || true
@@ -367,8 +353,7 @@ jobs:
           BIN1=$(find vp1 \( -name "PennyWise" -o -name "PennyWise.exe" \) -type f | head -1)
           echo "v1 launcher: $BIN1" | tee -a lifecycle-evidence.md
           [ -x "$BIN1" ] || { echo "P-04 BLOCKED: launcher not found"; exit 1; }
-          sudo apt-get -y install xvfb >/dev/null 2>&1 || true
-          xvfb-run -a "$BIN1" & V1_PID=$!; sleep 30; kill $V1_PID 2>/dev/null || true
+          "$BIN1" & V1_PID=$!; sleep 30; kill $V1_PID 2>/dev/null || true
           sleep 5
           sleep 3
           # First-run onboarding defers file creation until the user submits
@@ -383,7 +368,7 @@ jobs:
           BIN2=$(find vp2 \( -name "PennyWise" -o -name "PennyWise.exe" \) -type f | head -1)
           echo "v2 launcher: $BIN2" | tee -a lifecycle-evidence.md
           [ -x "$BIN2" ] || { echo "P-04 BLOCKED: launcher not found"; exit 1; }
-          xvfb-run -a "$BIN2" & V2_PID=$!; sleep 30; kill $V2_PID 2>/dev/null || true
+          "$BIN2" & V2_PID=$!; sleep 30; kill $V2_PID 2>/dev/null || true
           sleep 5
           AFTER=$(find "$SANDBOX/data" -type f | wc -l)
           {
